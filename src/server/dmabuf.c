@@ -5,6 +5,7 @@
  * plain pixels, and linear is all that a guest is offered. */
 #include "internal.h"
 
+#include <android/log.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <linux-dmabuf-server-protocol.h>
@@ -15,6 +16,8 @@
 #include <sys/mman.h>
 #include <sys/vfs.h>
 #include <unistd.h>
+
+#define LOGI(...) __android_log_print(ANDROID_LOG_INFO, "zygone", __VA_ARGS__)
 
 #define FORMAT_XRGB8888 0x34325258 /* as drm_fourcc.h has them */
 #define FORMAT_ARGB8888 0x34325241
@@ -314,8 +317,12 @@ static void dmabuf_bind(struct wl_client *client, void *data, uint32_t version,
 
 void dmabuf_init(struct server *server) {
   server->format_table = -1;
+  /* A DRM node is not needed to offer formats: the table below is data, and the
+   * pictures are read with the CPU (see import(): mmap, no EGL). With no node
+   * the feedback's device is 0, the protocol's "unknown", and the formats are
+   * still offered to a client that asks for them. */
   if (!server->panel->gpu)
-    return;
+    LOGI("no DRM node: offering linux-dmabuf with no device");
   const int fd = memfd_create("formats", MFD_CLOEXEC | MFD_ALLOW_SEALING);
   /* Every client gets this file, so none of them may change it. */
   if (fd < 0 || write(fd, table, sizeof(table)) != sizeof(table) ||
