@@ -18,6 +18,7 @@
 #include <unistd.h>
 
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, "zygone", __VA_ARGS__)
+#define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, "zygone", __VA_ARGS__)
 
 #define FORMAT_XRGB8888 0x34325258 /* as drm_fourcc.h has them */
 #define FORMAT_ARGB8888 0x34325241
@@ -198,6 +199,9 @@ static void create(struct wl_client *client, struct wl_resource *resource,
       zwp_linux_buffer_params_v1_send_created(resource, buffer);
     return;
   }
+  LOGE("cannot read this buffer (%dx%d, format %08x): %s; the client keeps wl_shm",
+       width, height, format,
+       flags ? "a GPU-only buffer" : "not a dma-buf this can map");
   dmabuf_unref(dmabuf);
   if (id == 0)
     zwp_linux_buffer_params_v1_send_failed(resource);
